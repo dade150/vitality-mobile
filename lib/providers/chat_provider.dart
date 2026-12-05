@@ -49,10 +49,12 @@ class ChatProvider extends ChangeNotifier with ErrorReporting {
     String text, {
     ChatAttachmentIn? attachment,
     String? attachmentFileName,
+    String inputMode = 'text',
   }) async {
     final trimmed = text.trim();
     if ((trimmed.isEmpty && attachment == null) || isSending) return false;
 
+    final normalizedInputMode = inputMode == 'voice' ? 'voice' : 'text';
     final epoch = _epoch;
     messages.add(
       ChatMessage(
@@ -61,6 +63,7 @@ class ChatProvider extends ChangeNotifier with ErrorReporting {
         time: DateTime.now(),
         attachmentKind: attachment?.kind,
         attachmentFileName: attachmentFileName,
+        inputMode: normalizedInputMode,
       ),
     );
     isSending = true;
@@ -71,6 +74,7 @@ class ChatProvider extends ChangeNotifier with ErrorReporting {
         sessionId: currentSessionId,
         message: trimmed.isNotEmpty ? trimmed : null,
         attachment: attachment,
+        inputMode: normalizedInputMode,
       );
 
       // Crea subito un segnaposto per la bolla dell'assistente con stato isStreaming

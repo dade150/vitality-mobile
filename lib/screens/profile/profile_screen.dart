@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_date_picker.dart';
 import '../../utils/app_feedback.dart';
+import '../../utils/clinical_bounds.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/section_card.dart';
@@ -15,10 +16,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   /// Accetta sia la virgola sia il punto (tastiera italiana).
-  static double? _parseDouble(String raw) {
-    final v = double.tryParse(raw.trim().replaceAll(',', '.'));
-    return (v == null || v.isNaN || v.isInfinite) ? null : v;
-  }
+  static double? _parseDouble(String raw) => ClinicalBounds.parseDouble(raw);
 
   Future<void> _editProfile(BuildContext context, ProfileProvider profileProvider) async {
     final profile = profileProvider.profile;
@@ -156,14 +154,26 @@ class ProfileScreen extends StatelessWidget {
                         child: FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                           onPressed: () async {
+                            final parsedWeight = _parseDouble(weightController.text);
+                            final weightErr = ClinicalBounds.validateWeight(parsedWeight);
+                            if (weightErr != null) {
+                              AppFeedback.showErrorDialog(sheetContext, message: weightErr);
+                              return;
+                            }
+                            final parsedHeight = int.tryParse(heightController.text.trim());
+                            final heightErr = ClinicalBounds.validateHeight(parsedHeight);
+                            if (heightErr != null) {
+                              AppFeedback.showErrorDialog(sheetContext, message: heightErr);
+                              return;
+                            }
                             final ok = await profileProvider.updateProfile(
                               name: nameController.text,
                               surname: surnameController.text,
                               phone: phoneController.text,
                               birth: selectedBirth,
                               sesso: gender.isEmpty ? null : gender,
-                              peso: _parseDouble(weightController.text) ?? profile.peso,
-                              altezza: int.tryParse(heightController.text) ?? profile.altezza,
+                              peso: parsedWeight!,
+                              altezza: parsedHeight!,
                             );
                             if (!sheetContext.mounted) return;
                             if (!ok) {
@@ -239,13 +249,7 @@ class ProfileScreen extends StatelessWidget {
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(labelText: 'Peso (kg)'),
-                            validator: (v) {
-                              final parsed = _parseDouble(v ?? '');
-                              if (parsed == null || parsed < 20 || parsed > 300) {
-                                return 'Peso non valido';
-                              }
-                              return null;
-                            },
+                            validator: (v) => ClinicalBounds.validateWeight(_parseDouble(v ?? '')),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -255,13 +259,7 @@ class ProfileScreen extends StatelessWidget {
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.done,
                             decoration: const InputDecoration(labelText: 'Altezza (cm)'),
-                            validator: (v) {
-                              final parsed = int.tryParse((v ?? '').trim());
-                              if (parsed == null || parsed < 50 || parsed > 250) {
-                                return 'Altezza non valida';
-                              }
-                              return null;
-                            },
+                            validator: (v) => ClinicalBounds.validateHeight(int.tryParse((v ?? '').trim())),
                           ),
                         ),
                       ],
@@ -487,8 +485,8 @@ class ProfileScreen extends StatelessWidget {
                 _VitalStat(
                   icon: Icons.speed_rounded,
                   label: 'BMI',
-                  value: profile.bmi.toStringAsFixed(1),
-                  unit: '(${profile.bmiCategory})',
+                  value: profile.bmi > 0 ? profile.bmi.toStringAsFixed(1) : '—',
+                  unit: profile.bmi > 0 ? 'kg/m²' : '',
                   color: cs.tertiary,
                 ),
               ];

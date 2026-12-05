@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/profile.dart';
+import '../utils/clinical_bounds.dart';
 import 'error_handler.dart';
 
 /// Accesso a Supabase per l'utente: anagrafica in `user` e dati fisici in
@@ -96,6 +97,17 @@ class ProfileService {
     String? noteAnamnestiche,
   }) async {
     if (peso == null && altezza == null && sesso == null && noteAnamnestiche == null) return;
+
+    if (peso != null && !ClinicalBounds.isValidWeight(peso)) {
+      throw ArgumentError(
+        'peso fuori range (${ClinicalBounds.weightKgMin.toInt()}..${ClinicalBounds.weightKgMax.toInt()} kg)',
+      );
+    }
+    if (altezza != null && !ClinicalBounds.isValidHeight(altezza)) {
+      throw ArgumentError(
+        'altezza fuori range (${ClinicalBounds.heightCmMin}..${ClinicalBounds.heightCmMax} cm)',
+      );
+    }
 
     // Sesso vuoto == "non specificato": non si scrive '' in un enum.
     final normalizedNote = noteAnamnestiche?.trim();

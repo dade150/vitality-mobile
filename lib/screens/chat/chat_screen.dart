@@ -499,6 +499,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       text,
       attachment: attachmentIn,
       attachmentFileName: attachmentFileName,
+      inputMode: fromVoiceConversation ? 'voice' : 'text',
     );
     _scrollToEnd();
     final ok = await pending;

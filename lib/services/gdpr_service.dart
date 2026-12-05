@@ -62,7 +62,7 @@ class GdprService {
       safeTable('appointments', 'id, title, doctor_name, location, appointment_at, notes, created_at'),
       safeTable('patient_reports', 'id, source_name, file_path, report_type, clean_summary, content, extracted_params, report_at, created_at'),
       safeTable('chat_session', 'id, title, created_at'),
-      safeTable('chat_message', 'id, session_id, role, content, created_at'),
+      safeTable('chat_message', 'id, session_id, role, content, input_mode, created_at'),
       safeTable('app_logs', 'id, message, context, created_at'),
     ]);
 

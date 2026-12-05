@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/clinical_parameter.dart';
 import '../models/meal_entry.dart';
 import '../models/proposed_entry.dart';
+import '../utils/clinical_bounds.dart';
 import 'clinical_service.dart';
 import 'error_handler.dart';
 import 'health_service.dart';
@@ -93,10 +94,10 @@ class ProposalService {
       int? sys;
       int? dia;
 
-      if (strVal.contains('/')) {
-        final parts = strVal.split('/');
-        sys = _parseInt(parts[0]);
-        dia = parts.length > 1 ? _parseInt(parts[1]) : null;
+      final parsed = ClinicalBounds.parsePressureString(strVal);
+      if (parsed != null) {
+        sys = parsed.systolic;
+        dia = parsed.diastolic;
       } else {
         sys = _parseInt(data['systolic'] ?? rawVal);
         dia = _parseInt(data['diastolic']);
@@ -134,10 +135,17 @@ class ProposalService {
   // --------------------------------------------------------------------- Meals
   Future<void> _saveMeal(Map<String, dynamic> data) async {
     final desc = (data['description'] ?? '').toString().trim();
-    if (desc.isEmpty) throw ArgumentError('La descrizione del pasto è obbligatoria');
+    if (desc.isEmpty || desc.length > 500) {
+      throw ArgumentError('La descrizione del pasto è obbligatoria (max 500 caratteri)');
+    }
 
     final calories = _parseInt(data['calories']) ?? 0;
+    final calErr = ClinicalBounds.validateMealCalories(calories);
+    if (calErr != null) throw ArgumentError(calErr);
+
     final carbsGrams = _parseInt(data['carbs_grams']);
+    final carbsErr = ClinicalBounds.validateMealCarbs(carbsGrams);
+    if (carbsErr != null) throw ArgumentError(carbsErr);
     final isEstimated = data['is_estimated'] != false;
     final when = _parseDate(data['meal_at'] ?? data['date']);
 
@@ -175,9 +183,12 @@ class ProposalService {
       (data['activity_type'] ?? data['type'] ?? 'CAMMINATA').toString(),
     );
     final duration = _parseInt(data['duration_minutes'] ?? data['minutes']) ?? 0;
-    if (duration <= 0) throw ArgumentError('La durata deve essere di almeno 1 minuto');
+    final durErr = ClinicalBounds.validateActivityDuration(duration);
+    if (durErr != null) throw ArgumentError(durErr);
 
     final steps = dbType == 'CAMMINATA' ? _parseInt(data['steps']) : null;
+    final stepsErr = ClinicalBounds.validateActivitySteps(steps);
+    if (stepsErr != null) throw ArgumentError(stepsErr);
     final intensity = HealthService.intensityToDb(
       (data['intensity'] ?? 'MODERATA').toString(),
     );

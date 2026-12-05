@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../utils/clinical_bounds.dart';
 
 /// I tre profili in cui sono raggruppati i parametri nella schermata.
 enum ClinicalProfile {
@@ -40,9 +41,8 @@ enum ClinicalProfile {
 /// validazione, decimali, profilo e codice nel database. UI, validazione
 /// e service leggono tutti da qui, così non possono divergere.
 ///
-/// I limiti (min/max) servono solo a intercettare errori di battitura:
-/// NON sono intervalli clinici di riferimento. Vanno tenuti allineati
-/// al CHECK `diabetes_data_clinical_check` (supabase/clinical_parameters.sql).
+/// I limiti (min/max) sono allineati 1:1 con il Back-End Python (`clinical_bounds.py`)
+/// e con il vincolo CHECK `diabetes_data_metric_value_physiological_check` su Postgres.
 /// `dbCode` = etichetta del valore in `metric_enum`.
 enum ClinicalParameterType {
   hba1c(
@@ -50,8 +50,8 @@ enum ClinicalParameterType {
     label: 'HbA1c',
     description: 'Emoglobina glicata: media della glicemia degli ultimi 2-3 mesi',
     unit: '%',
-    min: -500,
-    max: 100,
+    min: ClinicalBounds.hba1cMin,
+    max: ClinicalBounds.hba1cMax,
     decimals: 1,
     icon: Icons.bloodtype_outlined,
     profile: ClinicalProfile.glycemic,
@@ -61,8 +61,8 @@ enum ClinicalParameterType {
     label: 'eGFR',
     description: 'Quanto bene i reni filtrano il sangue',
     unit: 'mL/min',
-    min: -500,
-    max: 500,
+    min: ClinicalBounds.egfrMin,
+    max: ClinicalBounds.egfrMax,
     decimals: 0,
     icon: Icons.filter_alt_outlined,
     profile: ClinicalProfile.renal,
@@ -72,8 +72,8 @@ enum ClinicalParameterType {
     label: 'UACR',
     description: 'Quantità di albumina (una proteina) persa con le urine',
     unit: 'mg/g',
-    min: -500,
-    max: 20000,
+    min: ClinicalBounds.uacrMin,
+    max: ClinicalBounds.uacrMax,
     decimals: 1,
     icon: Icons.science_outlined,
     profile: ClinicalProfile.renal,
@@ -83,8 +83,8 @@ enum ClinicalParameterType {
     label: 'Colesterolo totale',
     description: 'Tutto il colesterolo presente nel sangue',
     unit: 'mg/dL',
-    min: -500,
-    max: 1500,
+    min: ClinicalBounds.totalCholesterolMin,
+    max: ClinicalBounds.totalCholesterolMax,
     decimals: 0,
     icon: Icons.opacity_outlined,
     profile: ClinicalProfile.lipid,
@@ -94,8 +94,8 @@ enum ClinicalParameterType {
     label: 'Colesterolo HDL',
     description: 'Il colesterolo "buono"',
     unit: 'mg/dL',
-    min: -500,
-    max: 500,
+    min: ClinicalBounds.hdlMin,
+    max: ClinicalBounds.hdlMax,
     decimals: 0,
     icon: Icons.thumb_up_alt_outlined,
     profile: ClinicalProfile.lipid,
@@ -105,8 +105,8 @@ enum ClinicalParameterType {
     label: 'Colesterolo LDL',
     description: 'Il colesterolo "cattivo"',
     unit: 'mg/dL',
-    min: -500,
-    max: 1000,
+    min: ClinicalBounds.ldlMin,
+    max: ClinicalBounds.ldlMax,
     decimals: 0,
     icon: Icons.thumb_down_alt_outlined,
     profile: ClinicalProfile.lipid,
@@ -116,8 +116,8 @@ enum ClinicalParameterType {
     label: 'Trigliceridi',
     description: 'I grassi presenti nel sangue',
     unit: 'mg/dL',
-    min: -500,
-    max: 10000,
+    min: ClinicalBounds.triglyceridesMin,
+    max: ClinicalBounds.triglyceridesMax,
     decimals: 0,
     icon: Icons.water_outlined,
     profile: ClinicalProfile.lipid,

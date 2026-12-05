@@ -31,16 +31,21 @@ class ChatRequest {
   final String? message;
   final ChatAttachmentIn? attachment;
 
+  /// Origine del messaggio utente: `'voice'` (STT) oppure `'text'` (digitato).
+  final String inputMode;
+
   ChatRequest({
     this.sessionId,
     this.message,
     this.attachment,
+    this.inputMode = 'text',
   });
 
   Map<String, dynamic> toJson() => {
     if (sessionId != null) 'session_id': sessionId,
     if (message != null) 'message': message,
     if (attachment != null) 'attachment': attachment!.toJson(),
+    'input_mode': inputMode == 'voice' ? 'voice' : 'text',
   };
 }
 

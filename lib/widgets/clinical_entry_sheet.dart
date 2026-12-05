@@ -225,11 +225,11 @@ class _ClinicalEntrySheetState extends State<_ClinicalEntrySheet> {
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.numberWithOptions(
                 decimal: _type.allowsDecimals,
-                signed: true,
+                signed: false,
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
-                    RegExp(_type.allowsDecimals ? r'[-0-9.,]' : r'[-0-9]')),
+                    RegExp(_type.allowsDecimals ? r'[0-9.,]' : r'[0-9]')),
               ],
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);

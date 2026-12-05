@@ -4,6 +4,7 @@ import '../models/activity_entry.dart';
 import '../models/meal_entry.dart';
 import '../models/therapy_item.dart';
 import '../models/vital_readings.dart';
+import '../utils/clinical_bounds.dart';
 import 'error_handler.dart';
 
 /// Registrazione di un'assunzione di terapia (riga di `therapy_logs`).
@@ -126,12 +127,19 @@ class HealthService {
   // ------------------------------------------------------------ Validazioni
 
   static void _checkGlucose(double v) {
-    if (v.isNaN || v < 20 || v > 800) throw ArgumentError('glicemia fuori range (20..800 mg/dL)');
+    if (!ClinicalBounds.isValidGlucose(v)) {
+      throw ArgumentError(
+        'glicemia fuori range (${ClinicalBounds.glucoseMin.toInt()}..${ClinicalBounds.glucoseMax.toInt()} mg/dL)',
+      );
+    }
   }
 
   static void _checkPressure(int sys, int dia) {
-    if (sys < 50 || sys > 300 || dia < 30 || dia > 200 || sys <= dia) {
-      throw ArgumentError('pressione fuori range (sistolica 50..300, diastolica 30..200, max > min)');
+    if (!ClinicalBounds.isValidPressure(sys, dia)) {
+      throw ArgumentError(
+        'pressione fuori range (sistolica ${ClinicalBounds.bpSystolicMin}..${ClinicalBounds.bpSystolicMax}, '
+        'diastolica ${ClinicalBounds.bpDiastolicMin}..${ClinicalBounds.bpDiastolicMax}, max > min)',
+      );
     }
   }
 
@@ -139,15 +147,25 @@ class HealthService {
     if (description.trim().isEmpty || description.length > 500) {
       throw ArgumentError('descrizione pasto non valida');
     }
-    if (calories < 0 || calories > 10000) throw ArgumentError('calorie fuori range');
-    if (carbsGrams != null && (carbsGrams < 0 || carbsGrams > 1000)) {
-      throw ArgumentError('carboidrati fuori range (0..1000 g)');
+    if (calories < ClinicalBounds.mealCaloriesMin || calories > ClinicalBounds.mealCaloriesMax) {
+      throw ArgumentError('calorie fuori range');
+    }
+    if (carbsGrams != null &&
+        (carbsGrams < ClinicalBounds.mealCarbsMin || carbsGrams > ClinicalBounds.mealCarbsMax)) {
+      throw ArgumentError(
+        'carboidrati fuori range (${ClinicalBounds.mealCarbsMin}..${ClinicalBounds.mealCarbsMax} g)',
+      );
     }
   }
 
   static void _checkActivity(int minutes, int steps) {
-    if (minutes < 1 || minutes > 1440) throw ArgumentError('durata fuori range');
-    if (steps < 0 || steps > 200000) throw ArgumentError('passi fuori range');
+    if (minutes < ClinicalBounds.activityDurationMin ||
+        minutes > ClinicalBounds.activityDurationMax) {
+      throw ArgumentError('durata fuori range');
+    }
+    if (steps < ClinicalBounds.activityStepsMin || steps > ClinicalBounds.activityStepsMax) {
+      throw ArgumentError('passi fuori range');
+    }
   }
 
   /// "8:00" / "08:00" -> "08:00"; null se non valido.

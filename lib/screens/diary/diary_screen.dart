@@ -14,6 +14,7 @@ import '../../widgets/section_card.dart';
 import '../../widgets/simple_charts.dart';
 import '../../widgets/vital_entry_sheet.dart';
 import '../../utils/app_feedback.dart';
+import '../../utils/clinical_bounds.dart';
 import '../../utils/date_format.dart';
 import '../../theme/app_colors.dart';
 
@@ -291,9 +292,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         ),
       ],
       initialDateTime: when,
-      validate: (v, _) => (v[0] == null || v[0]! < 20 || v[0]! > 800)
-          ? 'Inserisci un valore valido (20 .. 800 mg/dL)'
-          : null,
+      validate: (v, _) => ClinicalBounds.validateGlucose(v[0]),
       onSave: (v, selectedWhen) async {
         final ok = await health.addGlucoseReading(v[0], at: selectedWhen);
         if (ok && mounted) {
@@ -329,14 +328,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         ),
       ],
       initialDateTime: when,
-      validate: (v, _) {
-        final sys = v[0], dia = v[1];
-        if (sys == null || dia == null) return 'Compila entrambi i valori';
-        if (sys < 50 || sys > 300) return 'Massima (sistolica): valore tra 50 e 300 mmHg';
-        if (dia < 30 || dia > 200) return 'Minima (diastolica): valore tra 30 e 200 mmHg';
-        if (sys <= dia) return 'La massima (sistolica) deve essere maggiore della minima (diastolica)';
-        return null;
-      },
+      validate: (v, _) => ClinicalBounds.validatePressure(v[0], v[1]),
       onSave: (v, selectedWhen) =>
           health.addPressureReading(v[0].round(), v[1].round(), at: selectedWhen),
       errorMessage: () => health.errorMessage,
@@ -396,17 +388,12 @@ class _DiaryScreenState extends State<DiaryScreen> {
               EntryField(
                 label: 'Valore glicemia (mg/dL)',
                 initialValue: _fmtNum(r.value),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
               ),
             ],
           ),
       ],
-      validate: (e, v) {
-        final x = _parseNumber(v[0]);
-        return (x == null || x < 20 || x > 800)
-            ? 'Inserisci un valore valido (20 .. 800 mg/dL)'
-            : null;
-      },
+      validate: (e, v) => ClinicalBounds.validateGlucose(_parseNumber(v[0])),
       onSave: (e, v, when) async {
         final val = _parseNumber(v[0])!;
         final ok = await health.updateGlucose(e.id, val, at: when);
@@ -461,15 +448,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
             ],
           ),
       ],
-      validate: (e, v) {
-        final sys = int.tryParse(v[0]);
-        final dia = int.tryParse(v[1]);
-        if (sys == null || dia == null) return 'Compila entrambi i valori';
-        if (sys < 50 || sys > 300) return 'Sistolica: valore tra 50 e 300 mmHg';
-        if (dia < 30 || dia > 200) return 'Diastolica: valore tra 30 e 200 mmHg';
-        if (sys <= dia) return 'La sistolica deve essere maggiore della diastolica';
-        return null;
-      },
+      validate: (e, v) => ClinicalBounds.validatePressure(int.tryParse(v[0]), int.tryParse(v[1])),
       onSave: (e, v, when) =>
           health.updatePressure(e.id, int.parse(v[0]), int.parse(v[1]), at: when),
       onDelete: (e) => health.deletePressure(e.id),
@@ -530,11 +509,11 @@ class _DiaryScreenState extends State<DiaryScreen> {
       validate: (e, v) {
         if (v[0].isEmpty) return 'Inserisci una descrizione';
         if (v[0].length > 500) return 'Descrizione troppo lunga (massimo 500 caratteri)';
-        final kcal = int.tryParse(v[1]);
-        if (kcal == null || kcal < 0 || kcal > 10000) return 'Calorie: valore tra 0 e 10000';
+        final calErr = ClinicalBounds.validateMealCalories(int.tryParse(v[1]));
+        if (calErr != null) return calErr;
         if (v[2].isNotEmpty) {
-          final carbs = int.tryParse(v[2]);
-          if (carbs == null || carbs < 0 || carbs > 2000) return 'Carboidrati: valore tra 0 e 2000 g';
+          final carbsErr = ClinicalBounds.validateMealCarbs(int.tryParse(v[2]), optional: false);
+          if (carbsErr != null) return carbsErr;
         }
         if (v[3].isNotEmpty && HealthService.normalizeTime(v[3]) == null) {
           return 'Orario non valido: usa il formato HH:MM (es. 13:30)';
@@ -605,11 +584,11 @@ class _DiaryScreenState extends State<DiaryScreen> {
           ),
       ],
       validate: (e, v) {
-        final min = int.tryParse(v[0]);
-        if (min == null || min < 1 || min > 1440) return 'Durata: valore tra 1 e 1440 minuti';
+        final durErr = ClinicalBounds.validateActivityDuration(int.tryParse(v[0]));
+        if (durErr != null) return durErr;
         if (v.length > 2 && v[2].isNotEmpty) {
-          final steps = int.tryParse(v[2]);
-          if (steps == null || steps < 0 || steps > 200000) return 'Passi: valore tra 0 e 200000';
+          final stepsErr = ClinicalBounds.validateActivitySteps(int.tryParse(v[2]), optional: false);
+          if (stepsErr != null) return stepsErr;
         }
         return null;
       },

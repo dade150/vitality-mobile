@@ -10,6 +10,7 @@ import '../../services/nutrition_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_date_picker.dart';
 import '../../utils/app_feedback.dart';
+import '../../utils/clinical_bounds.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/vital_entry_sheet.dart';
 
@@ -169,8 +170,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
 
     final rawCalories = _caloriesController.text.trim();
     final parsedCalories = int.tryParse(rawCalories);
-    if (parsedCalories == null || parsedCalories < 0 || parsedCalories > 10000) {
-      _showMessage('Inserisci le calorie (valore tra 0 e 10000 kcal).');
+    final calErr = ClinicalBounds.validateMealCalories(parsedCalories);
+    if (calErr != null) {
+      _showMessage(calErr);
       return;
     }
 
@@ -178,8 +180,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
     final rawCarbs = _carbsController.text.trim();
     if (rawCarbs.isNotEmpty) {
       parsedCarbs = int.tryParse(rawCarbs);
-      if (parsedCarbs == null || parsedCarbs < 0 || parsedCarbs > 1000) {
-        _showMessage('Inserisci carboidrati validi (tra 0 e 1000 g).');
+      final carbsErr = ClinicalBounds.validateMealCarbs(parsedCarbs, optional: false);
+      if (carbsErr != null) {
+        _showMessage(carbsErr);
         return;
       }
     }
@@ -217,7 +220,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
         date: when,
         type: _type,
         description: description.isEmpty ? _type.label : description,
-        calories: parsedCalories,
+        calories: parsedCalories!,
         carbsGrams: parsedCarbs,
         isEstimated: _isEstimated,
       ),

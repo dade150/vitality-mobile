@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/request/registration_request.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_date_picker.dart';
+import '../../utils/clinical_bounds.dart';
 
 class RegisterStep1Profile extends StatefulWidget {
   final GlobalKey<FormState> formKey;
@@ -181,12 +182,8 @@ class _RegisterStep1ProfileState extends State<RegisterStep1Profile> {
                 ),
               ),
               keyboardType: TextInputType.number,
-              onChanged: (v) => widget.data.altezza = int.tryParse(v),
-              validator: (v) {
-                final n = int.tryParse(v ?? '');
-                if (n == null || n < 50 || n > 250) return 'Inserisci un\'altezza valida';
-                return null;
-              },
+              onChanged: (v) => widget.data.altezza = int.tryParse(v.trim()),
+              validator: (v) => ClinicalBounds.validateHeight(int.tryParse((v ?? '').trim())),
             ),
             const SizedBox(height: 16),
             // Peso disposto uno sopra l'altro con label "kg" a destra del campo
@@ -202,12 +199,8 @@ class _RegisterStep1ProfileState extends State<RegisterStep1Profile> {
                 ),
               ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (v) => widget.data.peso = double.tryParse(v),
-              validator: (v) {
-                final n = double.tryParse(v ?? '');
-                if (n == null || n < 20 || n > 300) return 'Inserisci un peso valido';
-                return null;
-              },
+              onChanged: (v) => widget.data.peso = ClinicalBounds.parseDouble(v),
+              validator: (v) => ClinicalBounds.validateWeight(ClinicalBounds.parseDouble(v)),
             ),
             const SizedBox(height: 16),
             TextFormField(

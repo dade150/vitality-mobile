@@ -458,11 +458,11 @@ class _VitalEntrySheetState extends State<_VitalEntrySheet> {
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 26),
                 keyboardType: TextInputType.numberWithOptions(
                   decimal: widget.fields.first.decimal,
-                  signed: true,
+                  signed: false,
                 ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(
-                    RegExp(widget.fields.first.decimal ? r'[-0-9.,]' : r'[-0-9]'),
+                    RegExp(widget.fields.first.decimal ? r'[0-9.,]' : r'[0-9]'),
                   ),
                 ],
                 onChanged: (_) {
@@ -492,11 +492,11 @@ class _VitalEntrySheetState extends State<_VitalEntrySheet> {
                             style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 26),
                             keyboardType: TextInputType.numberWithOptions(
                               decimal: widget.fields[i].decimal,
-                              signed: true,
+                              signed: false,
                             ),
                             inputFormatters: [
                               FilteringTextInputFormatter.allow(
-                                RegExp(widget.fields[i].decimal ? r'[-0-9.,]' : r'[-0-9]'),
+                                RegExp(widget.fields[i].decimal ? r'[0-9.,]' : r'[0-9]'),
                               ),
                             ],
                             onChanged: (_) {

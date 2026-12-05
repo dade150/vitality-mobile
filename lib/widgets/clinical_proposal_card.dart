@@ -12,6 +12,7 @@ import '../services/health_service.dart';
 import '../services/nutrition_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/app_date_picker.dart';
+import '../utils/clinical_bounds.dart';
 import 'vital_entry_sheet.dart';
 
 class ClinicalProposalCard extends StatefulWidget {
@@ -712,7 +713,7 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                   label: 'Pressione (mmHg)',
                   hint: 'es. 120/80',
                   readOnly: readOnly,
-                  validator: (v) => (v == null || !v.contains('/')) ? 'Formato 120/80' : null,
+                  validator: ClinicalBounds.validatePressureString,
                 ),
               ),
             ],
@@ -723,11 +724,19 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
             label: '${clinicalType.label} (${clinicalType.unit})',
             hint: 'es. 6.8',
             readOnly: readOnly,
-            keyboardType: TextInputType.numberWithOptions(decimal: clinicalType.allowsDecimals),
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: clinicalType.allowsDecimals,
+              signed: false,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(clinicalType.allowsDecimals ? r'[0-9.,]' : r'[0-9]'),
+              ),
+            ],
             validator: (v) {
               final val = clinicalType.tryParse(v ?? '');
               if (val == null || !clinicalType.isInRange(val)) {
-                return 'Valore non valido';
+                return 'Valore tra ${clinicalType.format(clinicalType.min)} e ${clinicalType.format(clinicalType.max)} ${clinicalType.unit}';
               }
               return null;
             },
@@ -738,12 +747,11 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
             label: 'Glicemia (mg/dL)',
             hint: 'es. 120',
             readOnly: readOnly,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            validator: (v) {
-              final n = double.tryParse((v ?? '').replaceAll(',', '.'));
-              if (n == null || n < 20 || n > 1000) return 'Inserisci un valore valido';
-              return null;
-            },
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            ],
+            validator: ClinicalBounds.validateGlucoseText,
           ),
         ],
         const SizedBox(height: 12),
@@ -849,7 +857,13 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                 hint: 'es. 80',
                 readOnly: readOnly,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChangedExtra: (_) => _localData['is_estimated'] = false,
+                validator: (v) {
+                  final raw = (v ?? '').trim();
+                  if (raw.isEmpty) return null;
+                  return ClinicalBounds.validateMealCarbs(int.tryParse(raw), optional: false);
+                },
               ),
             ),
             const SizedBox(width: 10),
@@ -860,7 +874,13 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                 hint: 'es. 450',
                 readOnly: readOnly,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChangedExtra: (_) => _localData['is_estimated'] = false,
+                validator: (v) {
+                  final raw = (v ?? '').trim();
+                  if (raw.isEmpty) return null;
+                  return ClinicalBounds.validateMealCalories(int.tryParse(raw));
+                },
               ),
             ),
           ],
@@ -934,12 +954,9 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                 hint: 'es. 30',
                 readOnly: readOnly,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChangedExtra: (_) => setState(() {}),
-                validator: (v) {
-                  final n = int.tryParse(v ?? '');
-                  if (n == null || n <= 0) return 'Minimo 1 min';
-                  return null;
-                },
+                validator: (v) => ClinicalBounds.validateActivityDuration(int.tryParse((v ?? '').trim())),
               ),
             ),
             if (isWalking) ...[
@@ -951,6 +968,12 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                   hint: 'es. 3500',
                   readOnly: readOnly,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  validator: (v) {
+                    final raw = (v ?? '').trim();
+                    if (raw.isEmpty) return null;
+                    return ClinicalBounds.validateActivitySteps(int.tryParse(raw), optional: false);
+                  },
                 ),
               ),
             ],
@@ -1234,7 +1257,13 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                 label: 'Peso (kg)',
                 hint: 'es. 75.5',
                 readOnly: readOnly,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                validator: (v) {
+                  final raw = (v ?? '').trim();
+                  if (raw.isEmpty) return null;
+                  return ClinicalBounds.validateWeight(ClinicalBounds.parseDouble(raw));
+                },
               ),
             ),
             const SizedBox(width: 10),
@@ -1245,6 +1274,12 @@ class _ClinicalProposalCardState extends State<ClinicalProposalCard> {
                 hint: 'es. 175',
                 readOnly: readOnly,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (v) {
+                  final raw = (v ?? '').trim();
+                  if (raw.isEmpty) return null;
+                  return ClinicalBounds.validateHeight(int.tryParse(raw));
+                },
               ),
             ),
           ],

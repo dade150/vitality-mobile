@@ -4,6 +4,7 @@ import '../../providers/health_provider.dart';
 import '../../models/activity_entry.dart';
 import '../../services/health_service.dart';
 import '../../utils/app_feedback.dart';
+import '../../utils/clinical_bounds.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/vital_entry_sheet.dart';
 
@@ -55,19 +56,21 @@ class _AddActivityScreenState extends State<AddActivityScreen> {
 
   Future<void> _save() async {
     final minutes = int.tryParse(_minutesController.text.trim());
-    if (minutes == null || minutes < 1 || minutes > 1440) {
-      _showMessage('Inserisci una durata tra 1 e 1440 minuti.');
+    final durErr = ClinicalBounds.validateActivityDuration(minutes);
+    if (durErr != null) {
+      _showMessage(durErr);
       return;
     }
     final int steps;
     if (_isWalking) {
       final stepsText = _stepsController.text.trim();
       final parsedSteps = stepsText.isEmpty ? 0 : int.tryParse(stepsText);
-      if (parsedSteps == null || parsedSteps < 0 || parsedSteps > 200000) {
-        _showMessage('Inserisci un numero di passi tra 0 e 200000.');
+      final stepsErr = ClinicalBounds.validateActivitySteps(parsedSteps, optional: false);
+      if (stepsErr != null) {
+        _showMessage(stepsErr);
         return;
       }
-      steps = parsedSteps;
+      steps = parsedSteps!;
     } else {
       steps = 0;
     }
@@ -79,7 +82,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> {
       ActivityEntry(
         date: _when,
         type: _type,
-        minutes: minutes,
+        minutes: minutes!,
         intensity: _intensity,
         steps: steps,
       ),

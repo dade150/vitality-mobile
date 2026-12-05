@@ -15,6 +15,11 @@ class ChatMessage {
   final String? guardrailCategory;
   final ChatSuggestedAction? suggestedAction;
 
+  /// Modalità di inserimento per i messaggi utente (`'voice'` o `'text'`; `null` per l'assistente).
+  final String? inputMode;
+
+  bool get isVoice => inputMode == 'voice';
+
   ChatMessage({
     String? id,
     required this.text,
@@ -27,6 +32,7 @@ class ChatMessage {
     this.isEmergency = false,
     this.guardrailCategory,
     this.suggestedAction,
+    this.inputMode,
   }) : id = id ?? 'msg_${DateTime.now().microsecondsSinceEpoch}';
 
   ChatMessage copyWith({
@@ -41,6 +47,7 @@ class ChatMessage {
     bool? isEmergency,
     String? guardrailCategory,
     ChatSuggestedAction? suggestedAction,
+    String? inputMode,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -54,6 +61,7 @@ class ChatMessage {
       isEmergency: isEmergency ?? this.isEmergency,
       guardrailCategory: guardrailCategory ?? this.guardrailCategory,
       suggestedAction: suggestedAction ?? this.suggestedAction,
+      inputMode: inputMode ?? this.inputMode,
     );
   }
 
@@ -96,6 +104,10 @@ class ChatMessage {
     final isEmergency = json['is_emergency'] == true;
     final guardrailCategory = json['guardrail_category']?.toString();
     final suggestedAction = ChatSuggestedAction.tryFromJson(json['suggested_action']);
+    final rawInputMode = json['input_mode']?.toString().trim().toLowerCase();
+    final inputMode = (isUser && (rawInputMode == 'voice' || rawInputMode == 'text'))
+        ? rawInputMode
+        : null;
 
     return ChatMessage(
       id: json['id']?.toString(),
@@ -108,6 +120,7 @@ class ChatMessage {
       isEmergency: isEmergency,
       guardrailCategory: guardrailCategory,
       suggestedAction: suggestedAction,
+      inputMode: inputMode,
     );
   }
 }

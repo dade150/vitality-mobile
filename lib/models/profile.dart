@@ -127,15 +127,7 @@ class Profile {
 
   double get bmi {
     final heightM = altezza / 100;
-    if (heightM <= 0) return 0;
+    if (heightM <= 0 || peso <= 0) return 0;
     return peso / (heightM * heightM);
-  }
-
-  String get bmiCategory {
-    final b = bmi;
-    if (b < 18.5) return 'Sottopeso';
-    if (b < 25) return 'Normale';
-    if (b < 30) return 'Sovrappeso';
-    return 'Obesità';
   }
 }
