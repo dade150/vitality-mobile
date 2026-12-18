@@ -58,3 +58,6 @@ app.*.map.json
 config/env.json
 
 docs/
+
+# Tooling locale
+.antigravity/
